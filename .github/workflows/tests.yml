@@ -1,0 +1,35 @@
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          # Used only by this temporary test server.
+          MYSQL_ROOT_PASSWORD: test-only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      MYSQL_PWD: test-only
+      MYSQL: mysql -h 127.0.0.1 -u root
+    steps:
+      - uses: actions/checkout@v4
+      - run: $MYSQL -e "CREATE DATABASE library_test; CREATE DATABASE library"
+      - name: Run the tests
+        run: |
+          $MYSQL library_test < library.sql
+          $MYSQL library_test < tests/test_library.sql
+      - name: Load the example data
+        run: |
+          $MYSQL library < library.sql
+          $MYSQL library < sample_data.sql
+          $MYSQL --table library -e "SELECT * FROM book_list"

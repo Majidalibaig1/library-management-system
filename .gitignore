@@ -1,0 +1,6 @@
+# Files that may hold a MySQL password
+*.cnf
+
+# Editors
+.idea/
+.vscode/
